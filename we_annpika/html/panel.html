@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: transparent;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+        }
+        .container {
+            background: #1a1a1a;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            padding: 25px;
+            width: 100%;
+            max-width: 350px;
+            /* Removed box-shadow to drastically improve MTA CEF performance */
+            position: relative;
+        }
+        .container::before {
+            display: none;
+        }
+        h2 {
+            margin-top: 0;
+            margin-bottom: 20px;
+            font-size: 20px;
+            text-align: center;
+            color: #fff;
+            letter-spacing: 1px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 11px;
+            color: #aaa;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        input[type="text"], input[type="number"] {
+            width: 100%;
+            padding: 8px 12px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            color: white;
+            font-size: 13px;
+            box-sizing: border-box;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+        /* Remove arrows from number input */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+        /* Added focus styles back */
+        input[type="text"]:focus, input[type="number"]:focus {
+            border-color: #F39C12;
+            background: rgba(255, 255, 255, 0.06);
+            box-shadow: 0 0 10px rgba(243, 156, 18, 0.2);
+        }
+        .color-picker-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: rgba(255, 255, 255, 0.03);
+            padding: 10px 15px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        input[type="color"] {
+            -webkit-appearance: none;
+            border: none;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            cursor: pointer;
+            padding: 0;
+            background: none;
+        }
+        input[type="color"]::-webkit-color-swatch-wrapper {
+            padding: 0;
+        }
+        input[type="color"]::-webkit-color-swatch {
+            border: none;
+            border-radius: 50%;
+            box-shadow: 0 0 5px rgba(0,0,0,0.5);
+        }
+        .color-palette {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 5px;
+        }
+        .color-box {
+            width: 25px;
+            height: 25px;
+            border-radius: 4px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: transform 0.2s ease, border-color 0.2s ease;
+        }
+        .color-box:hover {
+            transform: scale(1.1);
+        }
+        .color-box.selected {
+            border-color: #fff;
+            transform: scale(1.1);
+        }
+        /* Hidden actual input for logic */
+        #color {
+            display: none;
+        }
+        .buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+        }
+        button {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        button:active {
+            transform: scale(0.96);
+        }
+        .btn-confirm {
+            background: #F39C12; /* Matching the orange exactly */
+            color: #1a1a1a; /* Dark text for contrast */
+            box-shadow: none;
+        }
+        .btn-confirm:hover {
+            background: #E67E22;
+        }
+        .btn-close {
+            background: rgba(255, 255, 255, 0.05);
+            color: #ccc;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .btn-close:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Broadcast System</h2>
+        <div class="form-group">
+            <label>Title</label>
+            <input type="text" id="title" value="Server Announcement by Admin:">
+        </div>
+        <div class="form-group">
+            <label>Description</label>
+            <input type="text" id="desc" value="by Admin">
+        </div>
+        <div class="form-group">
+            <label>Duration (Seconds)</label>
+            <input type="number" id="time" value="5" min="1">
+        </div>
+        <div class="form-group">
+            <label>Theme Color</label>
+            <div class="color-palette" id="colorPalette">
+                <div class="color-box selected" style="background-color: #F39C12;" onclick="selectColor(this, '#F39C12')"></div>
+                <div class="color-box" style="background-color: #E74C3C;" onclick="selectColor(this, '#E74C3C')"></div>
+                <div class="color-box" style="background-color: #3498DB;" onclick="selectColor(this, '#3498DB')"></div>
+                <div class="color-box" style="background-color: #2ECC71;" onclick="selectColor(this, '#2ECC71')"></div>
+                <div class="color-box" style="background-color: #9B59B6;" onclick="selectColor(this, '#9B59B6')"></div>
+                <div class="color-box" style="background-color: #1ABC9C;" onclick="selectColor(this, '#1ABC9C')"></div>
+                <div class="color-box" style="background-color: #E67E22;" onclick="selectColor(this, '#E67E22')"></div>
+                <div class="color-box" style="background-color: #95A5A6;" onclick="selectColor(this, '#95A5A6')"></div>
+            </div>
+            <input type="hidden" id="color" value="#F39C12">
+        </div>
+        <div class="buttons">
+            <button class="btn-close" onclick="closePanel()">Cancel</button>
+            <button class="btn-confirm" id="sendBtn" onclick="sendAnnounce()">Send</button>
+        </div>
+    </div>
+
+    <script>
+        function selectColor(element, hexColor) {
+            // Update hidden input
+            document.getElementById('color').value = hexColor;
+            
+            // Remove 'selected' class from all boxes
+            const boxes = document.querySelectorAll('.color-box');
+            boxes.forEach(box => box.classList.remove('selected'));
+            
+            // Add 'selected' class to clicked box
+            element.classList.add('selected');
+        }
+
+        function closePanel() {
+            mta.triggerEvent("closeAnnouncePanel");
+        }
+
+        function sendAnnounce() {
+            const title = document.getElementById('title').value;
+            const desc = document.getElementById('desc').value;
+            const time = document.getElementById('time').value;
+            const color = document.getElementById('color').value;
+
+            if(!title || !desc || !time) return;
+            
+            // Disable button briefly to prevent double clicks causing lag
+            document.getElementById('sendBtn').disabled = true;
+
+            // Use a slight delay to allow UI to update if MTA is lagging
+            setTimeout(() => {
+                mta.triggerEvent("sendAnnounceData", title, desc, time, color);
+                setTimeout(() => { document.getElementById('sendBtn').disabled = false; }, 500);
+            }, 50);
+        }
+    </script>
+</body>
+</html>

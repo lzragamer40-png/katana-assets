@@ -1,0 +1,7 @@
+txd = engineLoadTXD ( "paradox-susamobje.txd" )
+engineImportTXD ( txd, 5731 )
+col = engineLoadCOL ( "paradox-susamobje.col" )
+engineReplaceCOL ( col, 5731 )
+dff = engineLoadDFF ( "paradox-susamobje.dff" )
+engineReplaceModel ( dff, 5731 )
+engineSetModelLODDistance(5731, 9000)

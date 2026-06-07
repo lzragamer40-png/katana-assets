@@ -1,0 +1,4 @@
+DEBUGMODE = false
+
+MTAVER = 1.5
+HVER = "2.1.2"

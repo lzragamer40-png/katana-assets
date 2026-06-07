@@ -1,0 +1,336 @@
+
+screenX, screenY = guiGetScreenSize()
+x, y = 1366, 768
+relX, relY = screenX/x, screenY/y
+
+chaletlondon = dxCreateFont("fonts/chaletlondon.ttf", 24*relY, false, "antialiased")
+-- fontawesome = dxCreateFont("fonts/fontawesome.otf", 24*relY, false, "antialiased")
+signpainter = dxCreateFont("fonts/signpainter.ttf", 28*relY, false, "antialiased")
+
+function getValidKey (key)
+	local validKeys = {["0"] = true, ["1"] = true, ["2"] = true, ["3"] = true, ["4"] = true, ["5"] = true, ["6"] = true, ["7"] = true, ["8"] = true, ["9"] = true, ["q"] = true, ["w"] = true, ["e"] = true, ["r"] = true, ["t"] = true, ["z"] = true, ["u"] = true, ["i"] = true, ["o"] = true, ["p"] = true, ["ő"] = true, ["ú"] = true, ["ö"] = true, ["ü"] = true, ["ó"] = true, ["a"] = true, ["s"] = true, ["d"] = true, ["f"] = true, ["g"] = true, ["h"] = true, ["j"] = true, ["k"] = true, ["l"] = true, ["é"] = true, ["á"] = true, ["ű"] = true, ["í"] = true, ["y"] = true, ["x"] = true, ["c"] = true, ["v"] = true, ["b"] = true, ["n"] = true, ["m"] = true, [","] = true, ["."] = true, ["-"] = true, 
+	["!"] = true, ["?"] = true, ["#"] = true, ["&"] = true, ["@"] = true, ["$"] = true, ["'"] = true, ["\""] = true, ["%"] = true, ["+"] = true, ["="] = true, ["("] = true, [")"] = true, [" "] = true}
+
+	if (validKeys[string.lower(key)]) then
+		return true
+	else
+		return false
+	end
+end
+
+function backspace(text)
+	local ki = ""
+	for i=0, utfLen(text)-2 do
+		ki = ki..utfSub( text, i+1, i+1 )
+	end
+	return ki
+end
+
+function passwordCode (password)
+	local length = utfLen(password)
+	return string.rep ("*", length)
+end
+
+function isMouseInPosition (x, y, width, height)
+	if (not isCursorShowing()) then
+		return false
+	end
+	local sx, sy = guiGetScreenSize ( )
+	local cx, cy = getCursorPosition ( )
+	local cx, cy = ( cx * sx ), ( cy * sy )
+	
+	return ( ( cx >= x and cx <= x + width ) and ( cy >= y and cy <= y + height ) )
+end
+
+
+local CarrypanelState = false
+local panelX, panelY, panelWidth, rowHeight = 32*relX, 32*relY, 325*relX, 30*relY
+local currentCategory = 1
+local hoveredMenu = 1
+local notificationData = {
+	["text"] = false,
+	["height"] = 0,
+	["state"] = "",
+	["tick"] = 0,
+	["timer"] = nil
+}
+local CarrypanelCategories = {
+	[1] = {
+		["categoryName"] = "Carry",
+		["subMenu"] = {
+			[1] = {"button", "HEZZ BNADEM", "sendcarryreq"},
+			[2] = {"button", "HET BNEDEM", "uncarry"},
+		}
+	},
+
+}
+
+function playSoundEffect(soundName)
+	if soundName then
+		local soundElement = playSound("sounds/"..soundName..".mp3", false)
+		
+		setSoundVolume(soundElement, 0.5)
+	end
+end
+
+function createNotification(text)
+	if (notificationData["timer"]) then
+		if (isTimer(notificationData["timer"])) then
+			killTimer(notificationData["timer"])
+		end
+	end
+	
+	notificationData = {
+		["text"] = text,
+		["height"] = 0,
+		["state"] = "show",
+		["tick"] = getTickCount(),
+		["timer"] = nil
+	}
+	
+	playSoundEffect("notification")
+end
+
+canopen = false
+
+function showCarrypanel ()
+if getElementDimension(localPlayer) ~= 0 then return end
+
+	if CarrypanelState then return end
+
+	CarrypanelState = true
+	showChat(false)
+	fadeCamera(true)
+	-- showCursor(true)
+	-- guiSetInputMode("no_binds")
+	-- guiSetInputEnabled(true)
+	
+	addEventHandler("onClientRender", root, render)
+	addEventHandler ("onClientCharacter", root, typing)
+	addEventHandler("onClientKey", root, key)
+	-- addEventHandler("onClientCursorMove", root, cursorMove)
+	addEventHandler ("onClientClick", root, cursorClick)
+    toggleAllControls(false)
+
+end
+bindKey("f5","down",showCarrypanel)
+addCommandHandler("carry", showCarrypanel)
+
+
+function hideCarrypanel ()
+	if not CarrypanelState then return end
+
+	CarrypanelState = false
+	removeEventHandler("onClientRender", root, render)
+	removeEventHandler("onClientCharacter", root, typing)
+	removeEventHandler("onClientKey", root, key)
+	-- removeEventHandler("onClientCursorMove", root, cursorMove)
+	removeEventHandler ("onClientClick", root, cursorClick)
+	-- showCursor(false)
+	-- guiSetInputMode("allow_binds")
+	-- guiSetInputEnabled(false)
+	showChat(true)
+    toggleAllControls(true)
+
+end
+-- bindKey("F2", "down", hideCarrypanel)
+
+
+
+function render ()
+	if (CarrypanelState) then
+		dxDrawRectangle(panelX, panelY, panelWidth, 80*relY, tocolor(cr, cg, cb, alphabg))
+		dxDrawText(servername, panelX*1*relX, panelY+10, panelWidth+panelX-10*relX, 80*relY+panelY, tocolor(255, 255, 255, 255), 1, signpainter, "center", "center")
+		dxDrawRectangle(panelX, panelY+80*relY, panelWidth, rowHeight, tocolor(0, 0, 0, 255))
+
+		if (notificationData["text"]) then
+			if (notificationData["state"] == "show") then
+				local animProgress = (getTickCount() - notificationData["tick"]) / 200
+				local animState = interpolateBetween(0, 0, 0, 80*relY, 0, 0, animProgress, "Linear")
+				
+				notificationData["height"] = animState
+				
+				if (animProgress > 1) then
+					notificationData["state"] = "fix"
+					
+					notificationData["timer"] = setTimer(function()
+						notificationData["tick"] = getTickCount()
+						notificationData["state"] = "hide"
+					end, string.len(notificationData["text"]) * 45 + 5000, 1)
+				end
+			elseif (notificationData["state"] == "hide") then
+				local animProgress = (getTickCount() - notificationData["tick"]) / 300
+				local animState = interpolateBetween(80*relY, 0, 0, 0, 0, 0, animProgress, "Linear")
+				
+				notificationData["height"] = animState
+				
+				if (animProgress > 1) then
+					notificationData["text"] = false
+				end
+			elseif (notificationData["state"] == "fix") then
+				notificationData["height"] = (80*relY)
+			end
+			
+			dxDrawRectangle(panelX, panelY, panelWidth, notificationData["height"], tocolor(0, 0, 0, 210))
+			
+			if (notificationData["height"] == (80*relY)) then
+				dxDrawText(notificationData["text"], panelX, panelY, panelWidth+panelX, notificationData["height"]+panelY, tocolor(255, 255, 255, 255), 0.5, chaletlondon, "center", "center")
+			end
+		end
+
+		dxDrawText(utf8.upper(CarrypanelCategories[currentCategory]["categoryName"]), panelX+10*relX, panelY+80*relY, panelWidth+panelX+10*relX, rowHeight+panelY+80*relY, tocolor(53, 76, 115, 255), 0.5, chaletlondon, "left", "center")
+		dxDrawText(""..hoveredMenu.."/"..#CarrypanelCategories[currentCategory]["subMenu"].."", panelX+10*relX, panelY+80*relY, panelWidth+panelX-10*relX, rowHeight+panelY+80*relY, tocolor(53, 76, 115, 255), 0.5, chaletlondon, "right", "center")
+
+		currentY = panelY+80*relY+rowHeight
+		for k, v in ipairs(CarrypanelCategories[currentCategory]["subMenu"]) do
+			bgColor = tocolor(0, 0, 0, 210)
+			textColor = tocolor(255, 255, 255, 220)
+			if (k ~= hoveredMenu) then
+				bgColor = tocolor(0, 0, 0, 210)
+				textColor = tocolor(255, 255, 255, 220)
+			else
+				bgColor = tocolor(255, 255, 255, 255)
+				textColor = tocolor(0, 0, 0, 255)
+			end
+			dxDrawRectangle(panelX, currentY+(rowHeight*(k-1)), panelWidth, rowHeight, bgColor)
+			dxDrawText(v[2], panelX+10*relX, currentY+(rowHeight*(k-1)), panelWidth+panelX+10*relX, rowHeight+currentY+(rowHeight*(k-1)), textColor, 0.45, chaletlondon, "left", "center")
+
+			if (v[1] == "input") then
+				if (v[5]) then
+					text = passwordCode(v[3])
+				else
+					text = v[3]
+				end
+
+				dxDrawText(text, panelX+10*relX, currentY+(rowHeight*(k-1)), panelWidth+panelX-10*relX, rowHeight+currentY+(rowHeight*(k-1)), textColor, 0.45, chaletlondon, "right", "center")
+			elseif (v[1] == "check") then
+				textColor = tocolor(255, 255, 255, 255)
+				if (k ~= hoveredMenu) then
+					textColor = tocolor(255, 255, 255, 255)
+				else
+					textColor = tocolor(0, 0, 0, 255)
+				end
+				if (v[3]) then
+					state = "✔"
+				else
+					state = "✘"
+				end
+				dxDrawText(state, panelX+10*relX, currentY+(rowHeight*(k-1)), panelWidth-20*relX+panelX+10*relX, rowHeight+currentY+(rowHeight*(k-1)), textColor, 0.55, chaletlondon, "right", "center")
+			end
+		end
+
+		currentY = currentY+(rowHeight*#CarrypanelCategories[currentCategory]["subMenu"])
+		dxDrawRectangle(panelX, currentY+3*relY, panelWidth, rowHeight, tocolor(0, 0, 0, 210))
+		dxDrawImage(panelX, currentY+3*relY, panelWidth, rowHeight, "images/menunav.png")
+	end
+end
+
+function typing (character)
+	if (CarrypanelState) then
+		v = CarrypanelCategories[currentCategory]["subMenu"][hoveredMenu]
+		if (v) then
+			if (v[1] == "input") then
+				if (getValidKey(character)) then
+					if (v[4] > string.len(v[3])) then
+						v[3] = v[3] .. character
+						playSoundEffect("buttonpressed")
+					end
+				end
+			end
+		end
+	end
+end
+
+function cursorMove (x, y)
+	currentY = panelY+80*relY+rowHeight
+	for k, v in ipairs(CarrypanelCategories[currentCategory]["subMenu"]) do
+		if (isMouseInPosition (panelX, currentY+(rowHeight*(k-1)), panelWidth, rowHeight)) then
+			if (hoveredMenu ~= k) then
+				hoveredMenu = k
+				playSoundEffect("menunavigate")
+			end
+		end
+	end
+end
+
+function key (key, state)
+	if (CarrypanelState) then
+		if (state) then
+			v = CarrypanelCategories[currentCategory]["subMenu"][hoveredMenu]
+			if (v) then
+				if (v[1] == "input") then
+					if (key) then
+						if (key == "backspace") then
+							if (string.len(v[3]) == 0) then
+								hideCarrypanel ()
+							end
+							v[3] = backspace(v[3])
+						elseif (key == "enter") then
+							hoveredMenu = hoveredMenu + 1
+							playSoundEffect("menunavigate")
+						end
+					end
+				elseif (v[1] == "button") then
+					if (key == "enter") then
+						enterFunction()
+					end
+				elseif (v[1] == "check") then
+					if (key == "enter") then
+						enterFunction()
+					end
+				end
+			end
+
+			if (key == "arrow_d") then
+				if (hoveredMenu < #CarrypanelCategories[currentCategory]["subMenu"]) then
+					hoveredMenu = hoveredMenu + 1
+				else
+					hoveredMenu = 1
+				end
+				playSoundEffect("menunavigate")
+			elseif (key == "arrow_u") then
+				if (hoveredMenu > 1) then
+					hoveredMenu = hoveredMenu - 1
+				else
+					hoveredMenu = #CarrypanelCategories[currentCategory]["subMenu"]
+				end
+				playSoundEffect("menunavigate")
+			elseif (key == "backspace") then
+				v = CarrypanelCategories[currentCategory]["subMenu"][hoveredMenu]
+				if (v[1] ~= "input") then
+					hideCarrypanel ()
+				end
+			end
+		end
+	end
+end
+
+function enterFunction (cursorUsed)
+	if not cursorUsed then cursorUsed = false end
+	ReportMenu = CarrypanelCategories[1]["subMenu"]
+	-- registerMenu = CarrypanelCategories[2]["subMenu"]
+	v = CarrypanelCategories[currentCategory]["subMenu"][hoveredMenu]
+	if (v[1] == "button") then
+	
+		if (string.find(v[3], "NF")) then
+			local categoryID = string.gsub(v[3], "NFtoPage", "")
+			currentCategory = tonumber(categoryID)
+			hoveredMenu = 1
+			playSoundEffect("menuenter")
+		elseif (v[3] == "sendcarryreq") then
+	     triggerServerEvent("Alii:SendCarryReq",localPlayer)
+		elseif (v[3] == "uncarry") then
+         triggerServerEvent("Alii:UnCarry",localPlayer)
+		end
+end
+end
+
+
+bindKey("e","down",function()
+ triggerServerEvent("Alii:AcceptCarry",localPlayer)
+end)
+
+bindKey("b","down",function()
+ triggerServerEvent("Alii:DeclineCarry",localPlayer)
+end)
+
